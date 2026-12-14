@@ -134,6 +134,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .q{padding:4px 0}
 .qmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .qtext{font-size:20px;font-weight:600;line-height:1.45;margin:0 0 18px;white-space:pre-wrap}
+.qtext.long{font-size:16px;font-weight:450;line-height:1.6}
 pre.code{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 20px;font-size:14px;line-height:1.65;overflow-x:auto;tab-size:4}
 pre.code .kw{color:var(--kw);font-weight:600}.ty{color:var(--ty)}.st{color:var(--st)}.nu{color:var(--nu)}.cm{color:var(--cm);font-style:italic}.pp{color:var(--ty);font-weight:600}
 .opts{display:grid;gap:10px}

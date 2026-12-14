@@ -219,7 +219,7 @@ routes.home = () => {
   const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const chs = chapters();
   const exams = Object.values(SETS).filter(s => s.kind === 'exam');
-  const last = P.exams[0];
+  const last = P.exams.find(r => r.mc);
   const nNew = all.length - seen.length;
   const lead = due.length ? `${due.length}` : done >= SET.goal ? '✓' : `${Math.min(SET.size, nNew)}`;
   const leadTxt = due.length ? 'câu đến hạn ôn hôm nay' : done >= SET.goal ? 'đã đủ mục tiêu hôm nay' : 'câu mới gợi ý cho hôm nay';
@@ -253,7 +253,7 @@ routes.home = () => {
   ${exams.length ? `<h2>Đề thi thử</h2><div class="exs">${exams.map(examCard).join('')}</div>` : ''}`);
 };
 function examCard(s) {
-  const best = P.exams.filter(r => r.set === s.id).reduce((m, r) => Math.max(m, r.score), -1);
+  const best = P.exams.filter(r => r.set === s.id).filter(r => r.mc).reduce((m, r) => Math.max(m, r.score), -1);
   const mc = s.qs.filter(q => q.type === 'mc').length, es = s.qs.length - mc;
   return `<a class="ex" href="#/exam/${encodeURIComponent(s.id)}"><span class="d">${best >= 0 ? best.toFixed(1) : '–'}</span><span><b>${esc(s.title)}</b><span class="mute small" style="display:block">${mc} trắc nghiệm${es ? ` + ${es} tự luận` : ''} · ${s.duration || Math.round(mc * 1.6)} phút</span>${s.verified === false ? '<span class="tag warn" style="margin-top:6px">Đáp án do Claude giải</span>' : ''}</span></a>`;
 }
@@ -322,7 +322,7 @@ function qHTML(q, o = {}) {
   const marked = P.bm[q.key];
   return `<div class="q">
     <div class="qmeta">${o.meta || ''}${qMeta(q)}<span class="sp"></span><button class="icon-btn${marked ? ' on' : ''}" id="bm" aria-label="Đánh dấu câu này" title="Đánh dấu (phím F)">${ic('mark')}</button></div>
-    <p class="qtext">${fmt(q.text)}</p>${codeBlock(q.code)}
+    <p class="qtext${q.text.length > 220 ? ' long' : ''}">${fmt(q.text)}</p>${codeBlock(q.code)}
     ${q.type === 'mc' ? `<div class="opts${long ? '' : ' two'}">${q.opts.map((t, i) => `<button class="opt" data-i="${i}"><span class="k">${LET[i]}</span><span class="t">${fmt(t)}</span></button>`).join('')}</div>`
       : `<div class="row"><button class="btn p" id="reveal">Hiện đáp án mẫu</button><span class="keys">Tự trả lời trong đầu hoặc ra giấy trước</span></div>`}
   </div>`;
@@ -403,7 +403,7 @@ routes.exams = () => {
     <label class="field">Thời gian (phút)<select id="rt" class="in">${[30, 45, 60, 80, 90].map(n => `<option${n === 80 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     <label class="field">Lấy từ<select id="rs" class="in"><option value="all">Mọi câu, rải đều các chương</option><option value="weak">Ưu tiên chương yếu</option></select></label>
     <span class="sp"></span><button class="btn p" id="rgo">Bắt đầu</button></div></div>
-  ${P.exams.length ? `<h2>Lịch sử</h2><div class="lib">${P.exams.slice(0, 12).map((r, i) => `<div class="li"><div class="t">${esc(r.title)}<small>${new Date(r.at).toLocaleString('vi-VN')} · ${r.right}/${r.mc} câu đúng · ${Math.round(r.secs / 60)} phút</small></div><div class="meter"><i style="width:${r.score * 10}%;background:${r.score >= 5 ? 'var(--ok)' : 'var(--bad)'}"></i></div><a class="btn sm" href="#/result/${i}">${r.score.toFixed(1)} điểm</a></div>`).join('')}</div>` : ''}`);
+  ${P.exams.length ? `<h2>Lịch sử</h2><div class="lib">${P.exams.slice(0, 12).map((r, i) => `<div class="li"><div class="t">${esc(r.title)}<small>${new Date(r.at).toLocaleString('vi-VN')} · ${r.mc ? r.right + '/' + r.mc + ' câu đúng' : 'tự luận'} · ${Math.round(r.secs / 60)} phút</small></div><div class="meter"><i style="width:${r.mc ? r.score * 10 : 0}%;background:${r.score >= 5 ? 'var(--ok)' : 'var(--bad)'}"></i></div><a class="btn sm" href="#/result/${i}">${r.mc ? r.score.toFixed(1) + ' điểm' : 'Tự chấm'}</a></div>`).join('')}</div>` : ''}`);
   $('#rgo').onclick = () => {
     const n = +$('#rn').value, mode = $('#rs').value;
     const pool = Object.values(QS).filter(q => q.type === 'mc' && q.kind !== 'exam');
@@ -437,7 +437,7 @@ function examShow() {
   V(`<div class="row" style="margin-bottom:20px"><div><h1 style="font-size:32px">${esc(R.title)}</h1><span class="mute small">Đáp án chỉ hiện sau khi nộp bài</span></div><span class="sp"></span><span class="timer" id="tm">--:--</span><button class="btn a" id="submit">Nộp bài</button></div>
   <div class="exam"><div>
     <div class="qmeta"><span class="tag acc">Câu ${R.cur + 1}/${n}</span>${qMeta(q)}<span class="sp"></span><button class="icon-btn${R.flag[q.key] ? ' on' : ''}" id="fl" aria-label="Gắn cờ xem lại" title="Gắn cờ (phím F)">${ic('flag')}</button></div>
-    <p class="qtext">${fmt(q.text)}</p>${codeBlock(q.code)}
+    <p class="qtext${q.text.length > 220 ? ' long' : ''}">${fmt(q.text)}</p>${codeBlock(q.code)}
     ${q.type === 'mc' ? `<div class="opts">${q.opts.map((t, i) => `<button class="opt${R.ans[q.key] === i ? ' sel' : ''}" data-i="${i}"><span class="k">${LET[i]}</span><span class="t">${fmt(t)}</span></button>`).join('')}</div>`
       : `<textarea class="ans" id="essay" placeholder="Viết câu trả lời hoặc đoạn code của bạn…">${esc(R.text[q.key] || '')}</textarea><p class="mute small">Câu tự luận không tự chấm; sau khi nộp bạn sẽ so với đáp án mẫu.</p>`}
     <div class="qfoot"><button class="btn" id="prev"${R.cur ? '' : ' disabled'}>${ic('left')}Câu trước</button><span class="sp"></span><span class="keys"><kbd>←</kbd><kbd>→</kbd> chuyển câu</span><button class="btn p" id="nx"${R.cur < n - 1 ? '' : ' disabled'}>Câu sau ${ic('right')}</button></div>
@@ -488,8 +488,8 @@ routes.result = (p, a) => {
   const wrongKeys = items.filter(x => ['bad', 'skip'].includes(status(x))).map(x => x.k);
   V(`<div class="row"><div><span class="mute small">Kết quả · ${new Date(r.at).toLocaleString('vi-VN')}</span><h1>${esc(r.title)}</h1></div></div>
   <div class="res">
-    <div class="score"><div class="big">${r.score.toFixed(1)}<small> / 10</small></div><div style="opacity:.75">Làm trong ${Math.floor(r.secs / 60)} phút ${r.secs % 60} giây</div>
-      <div class="three"><div><b>${cnt('ok')}</b><span>Đúng</span></div><div><b>${cnt('bad')}</b><span>Sai</span></div><div><b>${cnt('skip')}</b><span>Bỏ trống</span></div></div>
+    <div class="score"><div class="big">${r.mc ? r.score.toFixed(1) + '<small> / 10</small>' : '<span style="font-size:40px;letter-spacing:0;white-space:nowrap">Tự chấm</span>'}</div><div style="opacity:.75">Làm trong ${Math.floor(r.secs / 60)} phút ${r.secs % 60} giây</div>
+      <div class="three"${r.mc ? '' : ' style="display:none"'}><div><b>${cnt('ok')}</b><span>Đúng</span></div><div><b>${cnt('bad')}</b><span>Sai</span></div><div><b>${cnt('skip')}</b><span>Bỏ trống</span></div></div>
       ${wrongKeys.length ? `<a class="btn a" href="#/learn/run?keys=${encodeURIComponent(wrongKeys.join(','))}&title=${encodeURIComponent('Ôn lại câu sai: ' + r.title)}">Ôn lại ${wrongKeys.length} câu sai</a>` : ''}
       ${SETS[r.set] ? `<a class="btn o" href="#/exam/${encodeURIComponent(r.set)}">Làm lại đề</a>` : `<a class="btn o" href="#/exams">Đề khác</a>`}
     </div>
@@ -649,7 +649,7 @@ Q: Toán tử & và * khác nhau thế nào?
     $('#cnt').innerHTML = `<b>${qs.length}</b> câu hợp lệ${errs.length ? ` · <span class="err">${errs.length} lỗi</span>` : ''}`;
     $('#save').disabled = !qs.length;
     if (tab === 'help') { $('#pane').innerHTML = help; return }
-    $('#pane').innerHTML = `${errs.length ? `<div class="fb bad" style="margin:0 0 12px">${errs.map(e => `<div class="err">${esc(e)}</div>`).join('')}</div>` : ''}<div class="prev">${qs.map(q => `<div class="pq"><div class="qmeta"><span class="tag">${esc(q.id)}</span>${q.ch ? `<span class="tag">Ch.${q.ch}</span>` : ''}${q.type !== 'mc' ? `<span class="tag acc">${q.type === 'card' ? 'Flashcard' : 'Tự luận'}</span>` : ''}</div><p class="qtext">${fmt(q.text)}</p>${codeBlock(q.code)}${q.type === 'mc' ? q.opts.map((o, i) => `<div class="o${i === q.ans ? ' ok' : ''}">${LET[i]}. ${fmt(o)}${i === q.ans ? ' ✓' : ''}</div>`).join('') : modelHTML(q)}${q.ex ? `<p class="mute small">${fmt(q.ex)}</p>` : ''}</div>`).join('') || '<div class="empty">Chưa có câu hợp lệ.</div>'}</div>`;
+    $('#pane').innerHTML = `${errs.length ? `<div class="fb bad" style="margin:0 0 12px">${errs.map(e => `<div class="err">${esc(e)}</div>`).join('')}</div>` : ''}<div class="prev">${qs.map(q => `<div class="pq"><div class="qmeta"><span class="tag">${esc(q.id)}</span>${q.ch ? `<span class="tag">Ch.${q.ch}</span>` : ''}${q.type !== 'mc' ? `<span class="tag acc">${q.type === 'card' ? 'Flashcard' : 'Tự luận'}</span>` : ''}</div><p class="qtext${q.text.length > 220 ? ' long' : ''}">${fmt(q.text)}</p>${codeBlock(q.code)}${q.type === 'mc' ? q.opts.map((o, i) => `<div class="o${i === q.ans ? ' ok' : ''}">${LET[i]}. ${fmt(o)}${i === q.ans ? ' ✓' : ''}</div>`).join('') : modelHTML(q)}${q.ex ? `<p class="mute small">${fmt(q.ex)}</p>` : ''}</div>`).join('') || '<div class="empty">Chưa có câu hợp lệ.</div>'}</div>`;
   };
   $$('.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; $$('.seg button').forEach(x => x.classList.toggle('on', x === b)); preview() });
   src.oninput = preview; $('#ch').oninput = preview;
