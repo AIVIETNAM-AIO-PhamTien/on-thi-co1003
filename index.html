@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ôn thi trắc nghiệm</title>
+<meta name="claude:search" content="Ứng dụng ôn thi trắc nghiệm nhiều môn học, chạy offline trong trình duyệt. Luyện theo chương với lặp lại ngắt quãng, thi thử có hẹn giờ, flashcard lý thuyết, xem lại câu sai và thêm câu hỏi mới. Giao diện trắng đen với điểm nhấn đỏ cam, giống Quizlet Learn và các app luyện đề.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main"><div id="view" class="view"><p class="boot">Đang tải ngân hàng câu hỏi…</p></div></main>
+</div>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+<script src="subjects/index.js"></script>
+<script>QB.boot()</script>
+</body>
+</html>
