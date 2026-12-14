@@ -117,6 +117,8 @@ function allSubjects() {
   const custom = (ld('qb.subjects') || []).map(s => Object.assign({ custom: true, files: [], chapters: {} }, s));
   return QB._subjects.concat(custom);
 }
+// Mã phiên bản lấy từ app.js?v=… trong index.html; đổi số này mỗi lần cập nhật để trình duyệt tải file mới
+const APPV = (document.currentScript && new URL(document.currentScript.src).searchParams.get('v')) || '1';
 function loadScript(src) {
   return new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { console.warn('Không tải được', src); res() }; document.body.appendChild(s) });
 }
@@ -126,7 +128,7 @@ async function openSubject(id) {
   if (!SUBJ) { SUBJ = { id: 'mon-moi', name: 'Môn học mới', code: '', chapters: {}, files: [], custom: true }; }
   SET.subject = SUBJ.id; saveSet();
   QB._pending = [];
-  for (const f of SUBJ.files || []) await loadScript('subjects/' + f + '?v=' + (SUBJ.version || 1));
+  for (const f of SUBJ.files || []) await loadScript('subjects/' + f + '?v=' + APPV + '.' + (SUBJ.version || 1));
   SETS = {}; QS = {};
   const add = (meta, custom) => {
     const set = Object.assign({ kind: 'bank', ch: 0 }, meta, { custom });
